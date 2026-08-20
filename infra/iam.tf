@@ -66,3 +66,12 @@ resource "google_project_iam_member" "scheduler_workflows_invoker" {
   role    = "roles/workflows.invoker"
   member  = "serviceAccount:${google_service_account.scheduler.email}"
 }
+
+# 公開データセット（bigquery-public-data）を読むための権限。
+# 公開データセットは allAuthenticatedUsers に閲覧権限を持つが、
+# この集合にサービスアカウントは含まれないため、明示的な付与が必要。
+resource "google_project_iam_member" "dbt_data_viewer" {
+  project = var.project_id
+  role    = "roles/bigquery.dataViewer"
+  member  = "serviceAccount:${google_service_account.dbt.email}"
+}
