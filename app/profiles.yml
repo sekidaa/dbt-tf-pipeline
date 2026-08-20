@@ -1,0 +1,11 @@
+default:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: streamlit-app-project-487816
+      dataset: dbt_dataset
+      threads: 1
+      timeout_seconds: 300
+      location: asia-northeast1

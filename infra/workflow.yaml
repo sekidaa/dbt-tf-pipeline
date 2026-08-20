@@ -1,0 +1,29 @@
+main:
+  steps:
+    - init:
+        assign:
+          - projectId: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - region: "asia-northeast1"
+          - jobId: "dbt-execution-job"
+    - runDbtJob:
+        call: googleapis.run.v2.projects.locations.jobs.run
+        args:
+          name: ${"projects/" + projectId + "/locations/" + region + "/jobs/" + jobId}
+        result: jobExecution
+    - waitJobCompletion:
+        call: googleapis.run.v2.projects.locations.jobs.executions.get
+        args:
+          name: ${jobExecution.metadata.name}
+        result: executionStatus
+    - checkCondition:
+        switch:
+          - condition: ${executionStatus.status.conditions[0].type == "Completed" and executionStatus.status.conditions[0].state == "CONDITION_SUCCEEDED"}
+            return: "dbt Job Succeeded"
+          - condition: ${executionStatus.status.conditions[0].state == "CONDITION_FAILED"}
+            raise: "dbt Job Failed"
+        next: sleepAndPoll
+    - sleepAndPoll:
+        call: sys.sleep
+        args:
+          seconds: 10
+        next: waitJobCompletion

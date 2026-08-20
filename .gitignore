@@ -1,0 +1,9 @@
+# Terraform関連の除外ファイル
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.terraform.lock.hcl
+
+# OS関連
+.DS_Store
