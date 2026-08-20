@@ -13,7 +13,7 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -41,7 +41,7 @@ jobs:
       BQ_LOCATION: asia-northeast1
       DBT_PROFILES_DIR: ${{ github.workspace }}/app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v5
         with:
@@ -60,7 +60,7 @@ jobs:
     name: イメージビルド確認
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: ビルドのみ実行（push しない）
         run: docker build -t dbt-runner:pr ./app
