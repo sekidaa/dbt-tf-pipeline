@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: mart_name_trends
+    description: "年 × 州 × 性別ごとの出生数上位10件"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - birth_year
+              - state_code
+              - gender
+              - rank_in_state
+    columns:
+      - name: birth_year
+        data_tests:
+          - not_null
+      - name: state_code
+        data_tests:
+          - not_null
+      - name: rank_in_state
+        description: "州内・性別内の順位（1〜10）"
+        data_tests:
+          - not_null

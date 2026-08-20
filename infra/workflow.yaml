@@ -1,29 +1,58 @@
+# Cloud Run Jobs コネクタは長時間実行オペレーションを内部でポーリングし、
+# 完了まで待機したうえで、失敗時は例外を送出する。
+# そのため元コードにあった手動ポーリングループは不要であり、
+# 「conditions[0] 決め打ち」「タイムアウト上限なしの無限ループ」も同時に解消される。
+#
+# 注意: Workflows の式 ${...} の中にコロン＋空白を含む文字列を書くと
+# YAML がマッピングとして解釈して壊れる。式は必ずシングルクォートで囲む。
 main:
+  params: [args]
   steps:
     - init:
         assign:
-          - projectId: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
-          - region: "asia-northeast1"
-          - jobId: "dbt-execution-job"
-    - runDbtJob:
-        call: googleapis.run.v2.projects.locations.jobs.run
+          - project_id: '${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}'
+          - region: '${default(map.get(args, "region"), sys.get_env("GOOGLE_CLOUD_LOCATION"))}'
+          - job_id: '${default(map.get(args, "job_id"), "dbt-execution-job")}'
+          - job_name: '${"projects/" + project_id + "/locations/" + region + "/jobs/" + job_id}'
+
+    - run_dbt_job:
+        try:
+          call: googleapis.run.v2.projects.locations.jobs.run
+          args:
+            name: '${job_name}'
+            connector_params:
+              timeout: 3600
+              polling_policy:
+                initial_delay: 10
+                multiplier: 1.5
+                max_delay: 60
+          result: job_execution
+        retry:
+          predicate: '${http.default_retry_predicate}'
+          max_retries: 3
+          backoff:
+            initial_delay: 10
+            max_delay: 120
+            multiplier: 2
+        except:
+          as: e
+          steps:
+            - log_failure:
+                call: sys.log
+                args:
+                  severity: "ERROR"
+                  text: '${"dbt job failed on " + job_name + " / " + json.encode_to_string(e)}'
+            - raise_failure:
+                raise:
+                  message: "dbt job execution failed"
+                  job: '${job_name}'
+                  detail: '${e}'
+
+    - log_success:
+        call: sys.log
         args:
-          name: ${"projects/" + projectId + "/locations/" + region + "/jobs/" + jobId}
-        result: jobExecution
-    - waitJobCompletion:
-        call: googleapis.run.v2.projects.locations.jobs.executions.get
-        args:
-          name: ${jobExecution.metadata.name}
-        result: executionStatus
-    - checkCondition:
-        switch:
-          - condition: ${executionStatus.status.conditions[0].type == "Completed" and executionStatus.status.conditions[0].state == "CONDITION_SUCCEEDED"}
-            return: "dbt Job Succeeded"
-          - condition: ${executionStatus.status.conditions[0].state == "CONDITION_FAILED"}
-            raise: "dbt Job Failed"
-        next: sleepAndPoll
-    - sleepAndPoll:
-        call: sys.sleep
-        args:
-          seconds: 10
-        next: waitJobCompletion
+          severity: "INFO"
+          text: '${"dbt job succeeded on " + job_name}'
+
+    - done:
+        return: '${job_execution}'

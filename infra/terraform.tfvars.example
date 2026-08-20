@@ -1,0 +1,10 @@
+# このファイルを terraform.tfvars にコピーして実値を入れる。
+# terraform.tfvars は .gitignore で除外されている。
+project_id        = "your-gcp-project-id"
+github_repository = "sekidaa/dbt-tf-pipeline"
+
+# 以下は任意（デフォルト値あり）
+# region             = "asia-northeast1"
+# bq_location        = "asia-northeast1"
+# dbt_dataset        = "dbt_dataset"
+# schedule_cron      = "0 3 * * *"

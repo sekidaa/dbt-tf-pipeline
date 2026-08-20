@@ -1,9 +1,21 @@
-# Terraform関連の除外ファイル
+# Terraform
 .terraform/
 *.tfstate
-*.tfstate.backup
+*.tfstate.*
 *.tfvars
-.terraform.lock.hcl
+!*.tfvars.example
+crash.log
 
-# OS関連
+# dbt
+app/target/
+app/dbt_packages/
+app/logs/
+.user.yml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
 .DS_Store

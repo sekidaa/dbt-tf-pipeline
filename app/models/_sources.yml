@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  # 差し替え前提のプレースホルダ。
+  # 千葉県・船橋市のオープンデータを BigQuery に取り込んだら
+  # この source ブロックだけ書き換えれば下流はそのまま動く。
+  - name: usa_names
+    project: bigquery-public-data
+    dataset: usa_names
+    description: "米国社会保障局の出生名データ（公開データセット）"
+    tables:
+      - name: usa_1910_current
+        description: "1910年以降の州・年・性別ごとの名前別出生数"

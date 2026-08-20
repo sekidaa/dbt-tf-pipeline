@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_usa_names
+    description: "usa_1910_current の型と表記を整えた中間ビュー"
+    columns:
+      - name: birth_year
+        description: "出生年"
+        data_tests:
+          - not_null
+      - name: state_code
+        description: "2文字の州コード"
+        data_tests:
+          - not_null
+      - name: gender
+        description: "male / female / unknown"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['male', 'female', 'unknown']
+      - name: given_name
+        description: "名"
+        data_tests:
+          - not_null
+      - name: birth_count
+        description: "出生数"
+        data_tests:
+          - not_null

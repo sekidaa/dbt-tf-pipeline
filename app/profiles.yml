@@ -1,11 +1,26 @@
+# 認証について:
+#   method: oauth は内部で google.auth.default() を呼ぶ。
+#   Cloud Run 上ではメタデータサーバー経由でアタッチされた
+#   サービスアカウントの資格情報が取得されるため、鍵ファイルは不要。
+#   ローカル実行時は事前に `gcloud auth application-default login` を実行する。
 default:
-  target: dev
+  target: prod
   outputs:
-    dev:
+    prod:
       type: bigquery
       method: oauth
-      project: streamlit-app-project-487816
-      dataset: dbt_dataset
-      threads: 1
-      timeout_seconds: 300
-      location: asia-northeast1
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('DBT_DATASET') }}"
+      location: "{{ env_var('BQ_LOCATION', 'asia-northeast1') }}"
+      threads: 4
+      timeout_seconds: 600
+      priority: interactive
+    ci:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('DBT_DATASET') }}"
+      location: "{{ env_var('BQ_LOCATION', 'asia-northeast1') }}"
+      threads: 4
+      timeout_seconds: 600
+      priority: interactive

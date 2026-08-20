@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  terraform:
+    name: Terraform 静的検査
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+
+      - name: フォーマット確認
+        run: terraform fmt -check -recursive
+
+      - name: 初期化（backend なし）
+        run: terraform init -backend=false
+
+      - name: 構文検証
+        run: terraform validate
+
+  dbt:
+    name: dbt 静的検査
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      # parse はクエリを投げないので、接続情報はダミーで足りる
+      GCP_PROJECT_ID: dummy-project
+      DBT_DATASET: dummy_dataset
+      BQ_LOCATION: asia-northeast1
+      DBT_PROFILES_DIR: ${{ github.workspace }}/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 依存インストール
+        run: pip install -r requirements.txt
+
+      - name: パッケージ取得
+        run: dbt deps
+
+      - name: プロジェクト解析
+        run: dbt parse
+
+  docker:
+    name: イメージビルド確認
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ビルドのみ実行（push しない）
+        run: docker build -t dbt-runner:pr ./app

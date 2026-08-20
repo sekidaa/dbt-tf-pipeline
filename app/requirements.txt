@@ -1,0 +1,2 @@
+# 2026-08 時点の最新版。更新時は https://pypi.org/project/dbt-bigquery/ を確認すること。
+dbt-bigquery==1.12.0
